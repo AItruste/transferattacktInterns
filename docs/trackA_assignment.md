@@ -4,7 +4,7 @@
 
 Run four attacks that are already implemented in the public [FaceSM repository](https://github.com/cssanchit/face-recognition-transfer-attacks) on the same fixed 20 face pairs. Check whether your output matches the reference results in this repository.
 
-FaceSM combines mirror-fused face embeddings with a source-separation term. The paper, **“FaceSM: Improving Transferable Adversarial Attacks via Source-Separated and Mirror-Fused Objectives for Face Verification,”** was accepted for presentation at **ICISS 2026**. Read the overview in the public repository before running the experiment.
+FaceSM combines mirror-fused face embeddings with a source-separation term. Read the overview in the public repository before running the experiment.
 
 ## What to run
 

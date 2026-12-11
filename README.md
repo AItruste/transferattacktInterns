@@ -2,7 +2,7 @@
 
 This repository provides a fixed 20-pair sample and instructions for reproducing four FaceSM attacks on face verification. The attack implementations live in the public [FaceSM code repository](https://github.com/cssanchit/face-recognition-transfer-attacks); this repository holds the student exercise and reference results.
 
-FaceSM was accepted for presentation at **ICISS 2026**. Students will run four attacks already implemented in the code repository: PGD, MI-FGSM, TI-FGSM, and SI-NI-FGSM.
+Students will run four attacks already implemented in the code repository: PGD, MI-FGSM, TI-FGSM, and SI-NI-FGSM.
 
 ## Start here
 
