@@ -9,7 +9,6 @@ import tensorflow as tf
 
 from core.transfer_attack_core import (
     ATTACKER_MODELS,
-    ALL_ATTACKS,
     build_attacker,
     configure_cpu_runtime,
     denormalize,
@@ -26,7 +25,7 @@ def main():
     ap.add_argument('--dataset-root', required=True)
     ap.add_argument('--output-root', required=True)
     ap.add_argument('--attacker-model', required=True, choices=list(ATTACKER_MODELS.keys()))
-    ap.add_argument('--attacks', default=','.join(ALL_ATTACKS))
+    ap.add_argument('--attacks', default='PGD,MI_FGSM,TI_FGSM,SI_NI_FGSM,MI_ADMIX_DI_TI')
     args = ap.parse_args()
 
     configure_cpu_runtime(1)
