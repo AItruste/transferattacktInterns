@@ -1,103 +1,112 @@
-# Track A: Transfer-Based Adversarial Attacks (Ms. Pratishtha)
+# Assignment 3: Reproduce four FaceSM attacks
 
-Transfer attacks are adversarial attacks in which an adversarial example is generated using full access to one face recognition model (the surrogate or attacker model) and then tested on a different unseen model (the victim or black-box model).
+## Goal
 
-## Repository for this track
-GitHub repository: https://github.com/AItruste/transferattacktInterns
+Run four attacks that are already implemented in the public [FaceSM repository](https://github.com/cssanchit/face-recognition-transfer-attacks) on the same fixed 20 face pairs. Check whether your output matches the reference results in this repository.
 
-This repository is a **vanilla-only** setup for interns.
+FaceSM combines mirror-fused face embeddings with a source-separation term. The paper, **“FaceSM: Improving Transferable Adversarial Attacks via Source-Separated and Mirror-Fused Objectives for Face Verification,”** was accepted for presentation at **ICISS 2026**. Read the overview in the public repository before running the experiment.
 
-## Current experiment setup
-### Open-source attacker (surrogate) models
-- Facenet512
-- ArcFace
-- GhostFaceNet
-- VGG-Face
+## What to run
 
-### Victim models
-- Facenet512
-- ArcFace
-- GhostFaceNet
-- VGG-Face
-- IR152
+Run these four attacks with the FaceSM objective:
 
-Self-transfer pairs are excluded in evaluation.
-
-## Baseline attacks already implemented and evaluated
-- PGD (Projected Gradient Descent)
+- PGD
 - MI-FGSM
 - TI-FGSM
 - SI-NI-FGSM
-- MI-ADMIX-DI-TI
 
-## Important note
-Your comparison should be against the existing **vanilla attacks only**.
+Use **Facenet512** as the attacker for all four. Set `source_lambda` to **0.20**. Keep the public runner defaults for all other attack settings.
 
-## Smaller subset for this exercise
-Use the provided smaller subset first:
-- `docs/subset_input_pairs.csv`
+## Input pairs
 
-Existing baseline references for this subset:
-- `results_baseline/subset_raw_similarities_long.csv`
-- `results_baseline/subset_attack_eval_long.csv`
-- `results_baseline/subset_attack_summary.csv`
-- `results_baseline/subset_attack_summary_by_goal.csv`
-- `results_baseline/subset_attacker_victim_summary.csv`
-- `results_baseline/baseline_notes.md`
+Use [`facesm_student_20_pairs.csv`](facesm_student_20_pairs.csv) without changing its rows or order. It contains:
 
-Important baseline usage note:
-- Please use the provided CSV files in `results_baseline/` as the official baseline reference for comparison.
-- If you rerun the baseline attacks locally, you may observe small differences in the reported values.
-- This is expected because adversarial sample generation is not fully deterministic across runs and environments.
-- Therefore, your new attack should be compared against the provided baseline CSVs, not against a fresh local rerun unless explicitly instructed.
+- 10 impersonation pairs and 10 dodging pairs;
+- 5 pairs for each goal from LFW and 5 pairs for each goal from CelebA;
+- original row IDs from the class subset.
 
-## Current strongest vanilla baselines on this subset
-- SI-NI-FGSM
-- MI-FGSM
+The CSV contains relative image paths, not image files. Get the matching aligned crops from the class-provided data source. Set `--dataset-root` to the directory that contains the `lfw_pairs/` and `celeba_pairs/` folders. Do not rename the crops or edit the sample CSV.
 
-## Your task
-Implement and evaluate a newer transfer attack or transfer-improvement strategy that is **not yet implemented in this repo**.
+## Run the attacks
 
-You should:
-1. reproduce the existing vanilla baseline results on the small subset,
-2. implement one or more newer attacks from recent literature,
-3. adapt the attack to the face verification setting,
-4. compare against the existing 5 vanilla baselines,
-5. analyze whether the new method improves transferability.
+Clone the public attack repository and install its requirements:
 
-## What to compare
-You must compare whether your implementation improves:
-- breach success rate,
-- embedding-level impact,
-- cross-model transferability,
-- impersonation and dodging performance.
+```bash
+git clone https://github.com/cssanchit/face-recognition-transfer-attacks.git
+cd face-recognition-transfer-attacks
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-## Upstream source for new attacks
-Check the implementation source here:
-- https://github.com/Trustworthy-AI-Group/TransferAttack
+Then run the command below. Replace the two example paths with the actual locations of this assignment repository and the class-provided image folder.
 
-## Suggested attacks / papers to explore
-Focus mainly on recent attacks from **2023 onward** in core ML / vision conferences.
+```bash
+python experiments/generate_adversarial_examples.py \
+  --input-csv /path/to/transferattacktInterns/docs/facesm_student_20_pairs.csv \
+  --dataset-root /path/to/dataset_extractedfaces \
+  --output-root outputs/facesm_student_20 \
+  --attacker-model Facenet512 \
+  --attacks PGD,MI_FGSM,TI_FGSM,SI_NI_FGSM \
+  --objective facesm \
+  --source-lambda 0.20
+```
 
-Possible candidates include:
-- FPR (2025)
-- ATT (NeurIPS 2024)
-- BPFA (NeurIPS 2022)
-- DPA (CVPR 2025)
-- TransMix (2024)
-- Ghost-network / surrogate-diversification style transfer methods
-- feature-level augmentation or transfer-enhancement methods from recent 2023-2025 literature
+The runner writes a paths CSV and the generated images under `outputs/facesm_student_20/`. Keep these outputs so your run can be checked. Record the FaceSM repository commit, Python version, TensorFlow version, and exact command you used.
 
-## Deliverables
-- clean code integrated into the repo or organized clearly,
-- result CSV files,
-- at least one comparison table or plot,
-- a short technical report summarizing:
-  - implementation details,
-  - hyperparameters,
-  - comparison against baselines,
-  - strengths / failures,
-  - reproducibility notes.
+## Calculate similarities and breach rates
 
-## Additional expectation
-Please do not spend time re-implementing the older attacks that are already present here. The main goal is to add a **new** attack and compare it properly against the current vanilla baselines.
+From the root of the cloned FaceSM repository, run its evaluator on your generated paths CSV. Replace the dataset path with your actual image folder. This evaluates only the Facenet512 victim and includes same-model evaluation:
+
+```bash
+python paper/core/evaluate_attack_performance.py \
+  --input-csv outputs/facesm_student_20/Facenet512_facesm_adv_paths.csv \
+  --output-csv outputs/facesm_student_20/performance.csv \
+  --similarity-csv outputs/facesm_student_20/similarity_scores.csv \
+  --base-path /path/to/dataset_extractedfaces \
+  --adv-base-path outputs/facesm_student_20 \
+  --thresholds-json paper/core/verification_thresholds.json \
+  --attacks PGD_SM,MI_FGSM_SM,TI_FGSM_SM,SI_NI_FGSM_SM \
+  --victim-models Facenet512 \
+  --include-same-family-perf \
+  --disable-ir152 \
+  --disable-faceapi \
+  --workers 1 \
+  --print-summary
+```
+
+The evaluator creates `similarity_scores.csv` with clean and adversarial cosine similarities and `performance.csv` with threshold-based results. Use those files to calculate the breach rates and mean impact defined below. If the evaluator reports that a file is missing, first check the `--base-path` and `--adv-base-path` values and confirm the dataset images are in the expected folders.
+
+## Evaluate and compare
+
+Use the matching Facenet512 thresholds from [`core/verification_thresholds.json`](../core/verification_thresholds.json):
+
+| Dataset | Threshold |
+|---|---:|
+| LFW (`lfw_pairs`) | 0.306555 |
+| CelebA (`celeba_pairs`) | 0.293804 |
+
+For each pair and attack, compare the adversarial similarity to that pair's dataset threshold:
+
+- **Impersonation breach:** adversarial similarity is greater than or equal to the threshold.
+- **Dodging breach:** adversarial similarity is less than the threshold.
+
+Compute each attack's breach rate as `number of breaches / 20 × 100`. Compare your four rates with [`facesm_20_pair_reference.md`](facesm_20_pair_reference.md). Also report how many images were generated successfully and any failures.
+
+For impact, use `adversarial similarity - clean similarity` for impersonation and `clean similarity - adversarial similarity` for dodging, then average across the 20 pairs. Positive impact means the similarity moved in the intended direction.
+
+The reference evaluation uses Facenet512 for both attack generation and verification. This is a **same-model** check. It does not measure transfer to a different victim model, and it is not the paper's full benchmark. Fresh runs may differ slightly because generation can be nondeterministic.
+
+## Submit
+
+Submit one **2–3 page PDF** containing:
+
+1. Your breach rate for each of the four attacks, beside its reference rate.
+2. Generated and failed image counts for each attack.
+3. One example image per attack, with its row ID and pair goal.
+4. A short explanation of FaceSM and what this same-model evaluation can and cannot show.
+5. The attack repository commit, Python and TensorFlow versions, and exact command.
+6. A link to your generated images and paths CSV, or attach the output archive if links are unavailable.
+7. A brief explanation of any mismatch or failure.
+
+Do not claim these results show cross-model transfer. After submitting, complete Quiz 2 in Google Classroom.
